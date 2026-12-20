@@ -258,10 +258,14 @@ const vids=["Passing","Dribbling","Shooting (BEEF)","Lay-up","Pivot &amp; Footwo
 $("#videoGrid").innerHTML=vids.map((v,i)=>`<div class="card vid"><h3>${v}</h3><label for="u${i}" style="font-size:.9rem">Link YouTube</label><input id="u${i}" type="url" placeholder="https://www.youtube.com/watch?v=..."><button class="btn soft" type="button" data-i="${i}">Tampilkan</button><div class="msg" id="m${i}"></div><div class="frame" id="f${i}">Video akan tampil di sini</div></div>`).join("");
 const updateShareUrl=()=>{
  const params=new URLSearchParams(location.search);
+ const ids=[];
  vids.forEach((v,i)=>{
-  const u=$("#u"+i).value.trim();
-  if(u)params.set("v"+i,u);else params.delete("v"+i);
+  const m=$("#u"+i).value.trim().match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([\w-]{11})/);
+  ids[i]=m?m[1]:"_";
+  params.delete("v"+i);
  });
+ while(ids.length&&ids[ids.length-1]==="_")ids.pop();
+ if(ids.length)params.set("v",ids.join("."));else params.delete("v");
  const newUrl=params.toString()?`${location.pathname}?${params.toString()}${location.hash}`:`${location.pathname}${location.hash}`;
  history.replaceState(null,"",newUrl);
 };
@@ -284,7 +288,11 @@ $("#bagikanVideo").onclick=async()=>{
  }
 };
 vids.forEach((v,i)=>{
- const u=new URLSearchParams(location.search).get("v"+i)||localStorage.getItem("basketball-video-"+i)||"";
+ const params=new URLSearchParams(location.search);
+ const compact=params.get("v");
+ const compactLink=compact?.split(".")[i];
+ const sharedLink=compactLink&&compactLink!=="_"?`https://youtu.be/${compactLink}`:params.get("v"+i);
+ const u=sharedLink||localStorage.getItem("basketball-video-"+i)||"";
  if(!u)return;
  $("#u"+i).value=u;
  const m=u.match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([\w-]{11})/);
