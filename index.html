@@ -129,6 +129,8 @@ footer strong{color:var(--brown2)}
 <h2>Video Demonstrasi</h2>
 <p class="lead">Tempel tautan YouTube pilihanmu pada kolom di bawah, lalu tekan Tampilkan. Pilih video yang sesuai dengan materi.</p>
 <div class="grid" id="videoGrid"></div>
+<p style="margin-top:18px"><button class="btn" id="bagikanVideo" type="button">Salin Link Website dengan Video</button></p>
+<div class="msg" id="pesanBagikan" role="status"></div>
 </section>
 
 <section id="latihan">
@@ -254,6 +256,15 @@ document.querySelectorAll("[data-p]").forEach(b=>{const v=b.parentNode.querySele
  b.onclick=()=>{if(v.animationsPaused()){v.unpauseAnimations();b.textContent="Jeda"}else{v.pauseAnimations();b.textContent="Putar"}}});
 const vids=["Passing","Dribbling","Shooting (BEEF)","Lay-up","Pivot &amp; Footwork"];
 $("#videoGrid").innerHTML=vids.map((v,i)=>`<div class="card vid"><h3>${v}</h3><label for="u${i}" style="font-size:.9rem">Link YouTube</label><input id="u${i}" type="url" placeholder="https://www.youtube.com/watch?v=..."><button class="btn soft" type="button" data-i="${i}">Tampilkan</button><div class="msg" id="m${i}"></div><div class="frame" id="f${i}">Video akan tampil di sini</div></div>`).join("");
+const updateShareUrl=()=>{
+ const params=new URLSearchParams(location.search);
+ vids.forEach((v,i)=>{
+  const u=$("#u"+i).value.trim();
+  if(u)params.set("v"+i,u);else params.delete("v"+i);
+ });
+ const newUrl=params.toString()?`${location.pathname}?${params.toString()}${location.hash}`:`${location.pathname}${location.hash}`;
+ history.replaceState(null,"",newUrl);
+};
 document.querySelectorAll("#videoGrid button").forEach(b=>b.onclick=()=>{
  const i=b.dataset.i,u=$("#u"+i).value.trim();
  const m=u.match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([\w-]{11})/);
@@ -261,9 +272,19 @@ document.querySelectorAll("#videoGrid button").forEach(b=>b.onclick=()=>{
  $("#m"+i).textContent="";
  $("#f"+i).innerHTML=`<iframe src="https://www.youtube.com/embed/${m[1]}" title="Video ${vids[i]}" allowfullscreen loading="lazy"></iframe>`;
  localStorage.setItem("basketball-video-"+i,u);
+ updateShareUrl();
 });
+$("#bagikanVideo").onclick=async()=>{
+ updateShareUrl();
+ try{
+  await navigator.clipboard.writeText(location.href);
+  $("#pesanBagikan").textContent="Link website beserta video berhasil disalin.";
+ }catch{
+  $("#pesanBagikan").textContent="Link: "+location.href;
+ }
+};
 vids.forEach((v,i)=>{
- const u=localStorage.getItem("basketball-video-"+i);
+ const u=new URLSearchParams(location.search).get("v"+i)||localStorage.getItem("basketball-video-"+i)||"";
  if(!u)return;
  $("#u"+i).value=u;
  const m=u.match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([\w-]{11})/);
