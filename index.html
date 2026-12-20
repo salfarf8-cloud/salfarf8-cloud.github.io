@@ -19,7 +19,13 @@ nav{max-width:1080px;margin:auto;display:flex;align-items:center;gap:6px;padding
 nav b{font-family:Fredoka;color:var(--pink3);margin-right:auto;font-size:1.1rem;padding-right:12px}
 nav a{text-decoration:none;font-weight:700;font-size:.9rem;padding:6px 13px;border-radius:99px;color:var(--brown)}
 nav a:hover{background:var(--pm)}
-.identity-top{text-align:center;background:var(--cream2);padding:10px 18px;font-size:.92rem;font-weight:700;color:var(--brown2)}
+.identity-top{background:var(--cream2);padding:18px 20px}
+.identity-inner{max-width:900px;margin:auto;background:#fff;border:2px solid var(--pm);border-radius:22px;padding:14px 22px;box-shadow:0 5px 0 var(--pm)}
+.identity-title{text-align:center;font:600 1rem Fredoka;color:var(--pink3);margin-bottom:10px}
+.identity-details{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 18px}
+.identity-details div{text-align:center;min-width:0}
+.identity-details dt{font-size:.76rem;font-weight:700;color:var(--pink3);text-transform:uppercase;letter-spacing:.04em}
+.identity-details dd{font-weight:700;color:var(--brown2);overflow-wrap:anywhere}
 section{max-width:1080px;margin:auto;padding:64px 20px 8px}
 section h2{font-size:clamp(1.7rem,4vw,2.2rem);margin-bottom:8px}
 .lead{max-width:62ch;margin-bottom:26px}
@@ -80,7 +86,7 @@ form label{font-weight:700;color:var(--brown2)}
 footer{margin-top:70px;background:var(--pm);border-radius:50px 50px 0 0;padding:40px 20px;text-align:center}
 footer p{max-width:680px;margin:4px auto}
 footer strong{color:var(--brown2)}
-@media(max-width:760px){.hero-in{grid-template-columns:1fr;text-align:center}.hero p{margin-inline:auto}.ball{width:200px;order:-1}section{padding-top:48px}body{font-size:16px}}
+@media(max-width:760px){.hero-in{grid-template-columns:1fr;text-align:center}.hero p{margin-inline:auto}.ball{width:200px;order:-1}section{padding-top:48px}body{font-size:16px}.identity-details{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .af{background:#fff;border:2px solid var(--pm);border-radius:22px;padding:12px;text-align:center}
 .af svg{width:100%;display:block}
 .af figcaption{font-weight:700;color:var(--brown2);margin:8px 0}
@@ -93,7 +99,17 @@ footer strong{color:var(--brown2)}
 <a href="#tujuan">Tujuan</a><a href="#materi">Materi</a><a href="#video">Video</a><a href="#latihan">Latihan</a><a href="#aman">Keselamatan</a><a href="#kuis">Kuis</a><a href="#refleksi">Refleksi</a><a href="#pustaka">Pustaka</a>
 </nav></header>
 
-<div class="identity-top">Dibuat oleh <strong>SALFA RADIYYA FEBRIYANTI</strong> · NIM 24521044 · Kelas 3D PJKR</div>
+<div class="identity-top" role="group" aria-label="Informasi penyusun tugas">
+<div class="identity-inner">
+<h2 class="identity-title">Tugas Akhir · Pembelajaran Bola Basket</h2>
+<dl class="identity-details">
+<div><dt>Nama</dt><dd>Salfa Radiyya Febriyanti</dd></div>
+<div><dt>NIM</dt><dd>24521044</dd></div>
+<div><dt>Kelas</dt><dd>3D PJKR</dd></div>
+<div><dt>Dosen Pengampu</dt><dd>Dr. Yopi Meirijal, M.Pd</dd></div>
+</dl>
+</div>
+</div>
 
 <div class="hero"><div class="hero-in">
 <div>
