@@ -157,6 +157,7 @@ footer strong{color:var(--brown2)}
 
 <section id="refleksi">
 <h2>Checklist Keterampilan &amp; Refleksi</h2>
+<p class="lead" id="storageStatus" role="status">Data disimpan dalam database browser di perangkat ini saja.</p>
 <div class="grid">
 <div class="card chk"><h3>Checklist Keterampilan</h3>
 <div class="bar"><i id="bar"></i></div><p id="barTxt" style="font-weight:700;margin-bottom:6px">0 dari 10 keterampilan tercapai</p><div id="chkList"></div></div>
@@ -190,6 +191,35 @@ footer strong{color:var(--brown2)}
 
 <script>
 const $=s=>document.querySelector(s);
+const dbPromise=new Promise((resolve,reject)=>{
+ if(!window.indexedDB){reject(new Error("Browser ini tidak mendukung IndexedDB."));return}
+ const request=indexedDB.open("basketball-skill-lab",1);
+ request.onupgradeneeded=()=>request.result.createObjectStore("records");
+ request.onsuccess=()=>resolve(request.result);
+ request.onerror=()=>reject(request.error);
+});
+const dbGet=key=>dbPromise.then(db=>new Promise((resolve,reject)=>{
+ const request=db.transaction("records","readonly").objectStore("records").get(key);
+ request.onsuccess=()=>resolve(request.result);
+ request.onerror=()=>reject(request.error);
+}));
+const dbPut=(key,value)=>dbPromise.then(db=>new Promise((resolve,reject)=>{
+ const transaction=db.transaction("records","readwrite");
+ transaction.objectStore("records").put(value,key);
+ transaction.oncomplete=()=>resolve();
+ transaction.onerror=()=>reject(transaction.error);
+ transaction.onabort=()=>reject(transaction.error||new Error("Transaksi database dibatalkan."));
+}));
+let progress={videos:[],quizAnswers:[],checklist:[],reflections:null};
+const saveProgress=async()=>{
+ try{
+  await dbPut("progress",progress);
+  $("#storageStatus").textContent="Data berhasil disimpan di database browser pada perangkat ini.";
+ }catch(error){
+  $("#storageStatus").textContent="Gagal menyimpan data ke database browser. Pastikan penyimpanan situs diizinkan.";
+  console.error("Gagal menyimpan progress:",error);
+ }
+};
 const T=(x,y,t,a=0)=>`<text x="${x}" y="${y}" font-size="12" font-weight="700" fill="#6F4A3D" text-anchor="middle">${t}</text>`;
 const foot=(x,y,c,r=0)=>`<ellipse cx="${x}" cy="${y}" rx="9" ry="15" fill="${c}" transform="rotate(${r} ${x} ${y})"/>`;
 const laySVG=`<svg viewBox="0 0 380 230" style="width:100%;max-width:560px;display:block;margin:auto" role="img" aria-label="Pola langkah lay-up kanan"><rect width="380" height="230" rx="20" fill="#FFF8EC"/>
@@ -275,7 +305,9 @@ document.querySelectorAll("#videoGrid button").forEach(b=>b.onclick=()=>{
  if(!m){$("#m"+i).textContent="Link belum valid. Gunakan link dari youtube.com atau youtu.be.";return}
  $("#m"+i).textContent="";
  $("#f"+i).innerHTML=`<iframe src="https://www.youtube.com/embed/${m[1]}" title="Video ${vids[i]}" allowfullscreen loading="lazy"></iframe>`;
+ progress.videos[i]=u;
  localStorage.setItem("basketball-video-"+i,u);
+ saveProgress();
  updateShareUrl();
 });
 $("#bagikanVideo").onclick=async()=>{
@@ -287,12 +319,14 @@ $("#bagikanVideo").onclick=async()=>{
   $("#pesanBagikan").textContent="Link: "+location.href;
  }
 };
-vids.forEach((v,i)=>{
+const sharedVideoUrl=i=>{
  const params=new URLSearchParams(location.search);
  const compact=params.get("v");
  const compactLink=compact?.split(".")[i];
- const sharedLink=compactLink&&compactLink!=="_"?`https://youtu.be/${compactLink}`:params.get("v"+i);
- const u=sharedLink||localStorage.getItem("basketball-video-"+i)||"";
+ return compactLink&&compactLink!=="_"?`https://youtu.be/${compactLink}`:params.get("v"+i);
+};
+vids.forEach((v,i)=>{
+ const u=sharedVideoUrl(i)||localStorage.getItem("basketball-video-"+i)||"";
  if(!u)return;
  $("#u"+i).value=u;
  const m=u.match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([\w-]{11})/);
@@ -319,7 +353,7 @@ const Q=[
 ["Kesalahan umum yang sering terjadi saat dribbling adalah...",["Pandangan lurus ke depan","Lutut sedikit ditekuk","Memantulkan bola setinggi pinggang","Menunduk terus melihat bola"],3]];
 const qf=$("#quiz");
 qf.innerHTML=Q.map((q,i)=>`<div class="q" id="q${i}"><p>${i+1}. ${q[0]}</p>${q[1].map((o,j)=>`<label><input type="radio" name="q${i}" value="${j}">${String.fromCharCode(65+j)}. ${o}</label>`).join("")}</div>`).join("");
-$("#cek").onclick=()=>{
+const evaluateQuiz=(scroll=true,persist=true)=>{
  let s=0,blank=0;
  Q.forEach((q,i)=>{const c=qf.querySelector(`input[name=q${i}]:checked`),b=$("#q"+i),L=b.querySelectorAll("label");b.className="q";L.forEach(l=>l.className="");
   if(!c){blank++;return}
@@ -328,17 +362,61 @@ $("#cek").onclick=()=>{
  const n=s*10,e=$("#score");e.style.display="block";
  const pesan=n>=80?"Hebat! Kamu sudah menguasai dasar bola basket.":n>=60?"Bagus! Ulangi materi yang masih keliru.":"Tetap semangat! Pelajari kembali materi, lalu coba lagi.";
  e.innerHTML=`Skor kamu: ${n} / 100 (${s} benar dari 10)<br><small style="font-family:Nunito;font-weight:600">${blank?blank+" soal belum dijawab. ":""}${pesan}</small>`;
- e.scrollIntoView({behavior:"smooth",block:"center"})};
-$("#ulang").onclick=()=>{qf.reset();qf.querySelectorAll(".q").forEach(q=>q.className="q");qf.querySelectorAll("label").forEach(l=>l.className="");$("#score").style.display="none";$("#quiz").scrollIntoView()};
+ progress.quizAnswers=Q.map((q,i)=>qf.querySelector(`input[name=q${i}]:checked`)?Number(qf.querySelector(`input[name=q${i}]:checked`).value):null);
+ if(persist)saveProgress();
+ if(scroll)e.scrollIntoView({behavior:"smooth",block:"center"});
+};
+$("#cek").onclick=()=>evaluateQuiz();
+$("#ulang").onclick=()=>{qf.reset();qf.querySelectorAll(".q").forEach(q=>q.className="q");qf.querySelectorAll("label").forEach(l=>l.className="");$("#score").style.display="none";progress.quizAnswers=[];saveProgress();$("#quiz").scrollIntoView()};
 
 const ck=["Dribbling tangan kanan dengan pandangan ke depan","Dribbling tangan kiri dengan kontrol","Chest pass tepat sasaran","Bounce pass tepat sasaran","Overhead pass dengan tenaga cukup","Shooting dengan sikap BEEF","Lay-up kanan dengan langkah benar","Lay-up kiri dengan langkah benar","Pivot tanpa menggeser kaki poros","Melakukan pemanasan dan menjaga keselamatan"];
 $("#chkList").innerHTML=ck.map((c,i)=>`<label><input type="checkbox" data-c="${i}">${c}</label>`).join("");
-const upd=()=>{const n=document.querySelectorAll("#chkList input:checked").length;$("#bar").style.width=n*10+"%";$("#barTxt").textContent=n+" dari 10 keterampilan tercapai"};
-document.querySelectorAll("#chkList input").forEach(i=>i.onchange=upd);
+const upd=(persist=true)=>{const inputs=[...document.querySelectorAll("#chkList input")],n=inputs.filter(i=>i.checked).length;$("#bar").style.width=n*10+"%";$("#barTxt").textContent=n+" dari 10 keterampilan tercapai";if(persist){progress.checklist=inputs.map(i=>i.checked);saveProgress()}};
+document.querySelectorAll("#chkList input").forEach(i=>i.onchange=()=>upd());
+const esc=t=>t.replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+const renderReflection=r=>{
+ const h=$("#hasil");
+ h.style.display="block";
+ h.innerHTML=`<b>Refleksi tersimpan ✓</b><p><b>Sudah dikuasai:</b> ${esc(r.mastered)}</p><p><b>Masih sulit:</b> ${esc(r.difficult)}</p><p><b>Rencana:</b> ${esc(r.plan)}</p>`;
+};
 $("#refForm").onsubmit=e=>{e.preventDefault();
- const esc=t=>t.replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
- const h=$("#hasil");h.style.display="block";
- h.innerHTML=`<b>Refleksi tersimpan ✓</b><p><b>Sudah dikuasai:</b> ${esc($("#r1").value)}</p><p><b>Masih sulit:</b> ${esc($("#r2").value)}</p><p><b>Rencana:</b> ${esc($("#r3").value)}</p>`};
+ progress.reflections={mastered:$("#r1").value,difficult:$("#r2").value,plan:$("#r3").value};
+ renderReflection(progress.reflections);
+ saveProgress();
+};
+const loadProgress=async()=>{
+ const saved=await dbGet("progress");
+ if(saved)progress={...progress,...saved};
+ else progress.videos=vids.map((v,i)=>localStorage.getItem("basketball-video-"+i)||"");
+ vids.forEach((v,i)=>{
+  const u=sharedVideoUrl(i)||progress.videos[i]||"";
+  if(!u)return;
+  progress.videos[i]=u;
+  $("#u"+i).value=u;
+  const m=u.match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([\w-]{11})/);
+  if(m)$("#f"+i).innerHTML=`<iframe src="https://www.youtube.com/embed/${m[1]}" title="Video ${vids[i]}" allowfullscreen loading="lazy"></iframe>`;
+ });
+ if(Array.isArray(progress.quizAnswers)){
+  progress.quizAnswers.forEach((answer,i)=>{
+   if(Number.isInteger(answer)&&answer>=0&&answer<4){const input=qf.querySelector(`input[name=q${i}][value="${answer}"]`);if(input)input.checked=true}
+  });
+  if(progress.quizAnswers.some(answer=>answer!==null))evaluateQuiz(false,false);
+ }
+ if(Array.isArray(progress.checklist))document.querySelectorAll("#chkList input").forEach((input,i)=>input.checked=Boolean(progress.checklist[i]));
+ upd(false);
+ if(progress.reflections){
+  $("#r1").value=progress.reflections.mastered||"";
+  $("#r2").value=progress.reflections.difficult||"";
+  $("#r3").value=progress.reflections.plan||"";
+  renderReflection(progress.reflections);
+ }
+ $("#storageStatus").textContent="Database siap. Data tersimpan di browser pada perangkat ini saja.";
+ if(!saved)saveProgress();
+};
+loadProgress().catch(error=>{
+ $("#storageStatus").textContent="Database lokal tidak dapat dibuka. Periksa izin penyimpanan browser.";
+ console.error("Gagal membuka database lokal:",error);
+});
 </script>
 </body>
 </html>
